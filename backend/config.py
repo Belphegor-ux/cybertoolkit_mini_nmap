@@ -1,5 +1,6 @@
 """CyberShield Toolkit — Configuration."""
 
+import os
 from dataclasses import dataclass, field
 from typing import Dict
 
@@ -40,7 +41,8 @@ class Settings:
     DB_PATH: str = "scans.db"
     NVD_API_BASE: str = "https://services.nvd.nist.gov/rest/json/cves/2.0"
     HOST: str = "0.0.0.0"
-    PORT: int = 8000
+    PORT: int = int(os.environ.get("PORT", "8000"))
+    STATIC_DIR: str = os.path.join(os.path.dirname(__file__), "static")
 
 
 settings = Settings()

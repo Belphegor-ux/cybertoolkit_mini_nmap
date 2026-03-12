@@ -2,13 +2,17 @@
 
 import asyncio
 import json
+import os
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Dict, List
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 from config import settings
 from cve.nvd_client import search_cves
@@ -173,6 +177,22 @@ async def get_scan_history():
 async def get_cves(service: str):
     resp = await search_cves(service)
     return resp.model_dump()
+
+
+# ---------------------------------------------------------------------------
+# Static files — serve built frontend in production
+# ---------------------------------------------------------------------------
+_static = Path(settings.STATIC_DIR)
+if _static.is_dir():
+    app.mount("/assets", StaticFiles(directory=_static / "assets"), name="assets")
+
+    @app.get("/{full_path:path}")
+    async def serve_spa(full_path: str):
+        """Serve the SPA index.html for any non-API route."""
+        file = _static / full_path
+        if file.is_file():
+            return FileResponse(file)
+        return FileResponse(_static / "index.html")
 
 
 # ---------------------------------------------------------------------------
